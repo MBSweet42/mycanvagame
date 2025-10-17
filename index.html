@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Match Game</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        .flip-card {
+            perspective: 1000px;
+        }
+        
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid #333;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .flip-card-front {
+            background: #8B4513;
+            color: white;
+            border: 3px solid #654321;
+            box-shadow: inset 0 0 0 2px #A0522D, 0 4px 8px rgba(0,0,0,0.4);
+        }
+        
+        .flip-card-back {
+            transform: rotateY(180deg);
+            color: white;
+            font-size: 2.5rem;
+        }
+        
+        .matched {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        
+        .matched .flip-card-front,
+        .matched .flip-card-back {
+            border-color: #00FF00;
+            box-shadow: inset 0 0 0 3px #00FF00, 0 0 15px rgba(0, 255, 0, 0.6);
+        }
+        
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .celebration {
+            animation: celebrate 1s ease-in-out;
+        }
+        
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .chicken-jockey {
+            position: fixed;
+            top: 20%;
+            right: -150px;
+            font-size: 3rem;
+            z-index: 1;
+            animation: chickenRide 15s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes chickenRide {
+            0% { 
+                right: -150px; 
+                transform: translateY(0px);
+            }
+            25% { 
+                transform: translateY(-20px);
+            }
+            50% { 
+                transform: translateY(10px);
+            }
+            75% { 
+                transform: translateY(-15px);
+            }
+            100% { 
+                right: 100vw; 
+                transform: translateY(0px);
+            }
+        }
+        
+        .zombie-sheep {
+            position: fixed;
+            bottom: 15%;
+            left: -200px;
+            font-size: 4rem;
+            z-index: 1;
+            animation: zombieMunch 20s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes zombieMunch {
+            0% { 
+                left: -200px; 
+                transform: translateY(0px) scaleX(1);
+            }
+            20% { 
+                transform: translateY(-10px) scaleX(1);
+            }
+            40% { 
+                transform: translateY(5px) scaleX(1);
+            }
+            60% { 
+                transform: translateY(-8px) scaleX(1);
+            }
+            80% { 
+                transform: translateY(3px) scaleX(1);
+            }
+            100% { 
+                left: 100vw; 
+                transform: translateY(0px) scaleX(1);
+            }
+        }
+        
+        .zombie-tower {
+            position: fixed;
+            right: 5%;
+            bottom: -300px;
+            font-size: 2rem;
+            z-index: 1;
+            animation: zombieTowerRise 25s ease-in-out infinite;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        @keyframes zombieTowerRise {
+            0% { 
+                bottom: -300px;
+                transform: rotate(0deg);
+            }
+            20% { 
+                bottom: 10%;
+                transform: rotate(2deg);
+            }
+            40% { 
+                bottom: 15%;
+                transform: rotate(-1deg);
+            }
+            60% { 
+                bottom: 12%;
+                transform: rotate(3deg);
+            }
+            80% { 
+                bottom: 8%;
+                transform: rotate(-2deg);
+            }
+            100% { 
+                bottom: -300px;
+                transform: rotate(0deg);
+            }
+        }
+        
+        .party-hat {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 25rem;
+            z-index: 10;
+            opacity: 0;
+            animation: partyHatCelebration 2s ease-in-out;
+            pointer-events: none;
+        }
+        
+        @keyframes partyHatCelebration {
+            0% { 
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5) rotate(-180deg);
+            }
+            20% { 
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2) rotate(0deg);
+            }
+            80% { 
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) rotate(10deg);
+            }
+            100% { 
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8) rotate(20deg);
+            }
+        }
+        
+        .explosion {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 25rem;
+            z-index: 10;
+            opacity: 0;
+            animation: explosionAnimation 1.5s ease-out;
+            pointer-events: none;
+        }
+        
+        @keyframes explosionAnimation {
+            0% { 
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.2);
+            }
+            30% { 
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.3);
+            }
+            60% { 
+                opacity: 0.8;
+                transform: translate(-50%, -50%) scale(1.1);
+            }
+            100% { 
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body class="min-h-full bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6"><!-- Chicken Jockey Animation -->
+  <div class="chicken-jockey">
+   🧟🐔
+  </div><!-- Zombie Eating Sheep Animation -->
+  <div class="zombie-sheep">
+   🧟🐑💧
+  </div><!-- Zombie Tower Animation -->
+  <div class="zombie-tower">
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+   <div>
+    🧟
+   </div>
+  </div><!-- Party Hat for Correct Matches -->
+  <div id="partyHat" class="party-hat hidden">
+   🎉
+  </div><!-- Explosion for Wrong Matches -->
+  <div id="explosion" class="explosion hidden">
+   💥
+  </div>
+  <main class="max-w-4xl mx-auto">
+   <header class="text-center mb-8">
+    <h1 id="gameTitle" class="text-4xl font-bold text-white mb-2">Memory Match Game</h1>
+    <div class="text-white mb-4"><span class="text-lg">Level <span id="currentLevel" class="font-bold">1</span></span> <span class="mx-2">•</span> <span id="levelName" class="text-lg font-medium">Warm Up</span>
+    </div>
+    <div class="flex justify-center items-center gap-4 text-white flex-wrap">
+     <div class="bg-white/20 rounded-lg px-3 py-2"><span class="text-sm opacity-80">Moves:</span> <span id="moveCount" class="text-lg font-bold ml-2">0</span>
+     </div>
+     <div class="bg-white/20 rounded-lg px-3 py-2"><span class="text-sm opacity-80">Pairs:</span> <span id="pairCount" class="text-lg font-bold ml-2">0/2</span>
+     </div>
+     <div id="timerDisplay" class="bg-white/20 rounded-lg px-3 py-2 hidden"><span class="text-sm opacity-80">Time:</span> <span id="timeLeft" class="text-lg font-bold ml-2">60</span>
+     </div><button id="newGameBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition-colors"> Restart Level </button> <button id="levelSelectBtn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-colors"> Select Level </button>
+    </div>
+   </header>
+   <div id="gameBoard" class="grid grid-cols-4 gap-4 mb-8"><!-- Cards will be generated here -->
+   </div><!-- Level Complete Message -->
+   <div id="levelCompleteMessage" class="hidden text-center">
+    <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-8 text-white">
+     <div class="text-6xl mb-4">
+      🎉
+     </div>
+     <h2 class="text-3xl font-bold mb-2">Level Complete!</h2>
+     <p class="text-lg opacity-80 mb-2">Level <span id="completedLevel">1</span> finished in <span id="finalMoves">0</span> moves!</p>
+     <p id="timeBonus" class="text-lg opacity-80 mb-6 hidden">Time bonus: <span id="bonusTime">0</span> seconds remaining!</p>
+     <div class="flex justify-center gap-4"><button id="nextLevelBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg transition-colors text-lg"> Next Level </button> <button id="restartLevelBtn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors text-lg"> Restart Level </button>
+     </div>
+    </div>
+   </div><!-- Game Complete Message -->
+   <div id="gameCompleteMessage" class="hidden text-center">
+    <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-8 text-white">
+     <div class="text-6xl mb-4">
+      🏆
+     </div>
+     <h2 id="winText" class="text-3xl font-bold mb-4">Congratulations! You completed all 40 levels!</h2>
+     <p class="text-lg opacity-80 mb-6">You are a true Memory Master!</p><button id="playAgainBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg transition-colors text-lg"> Play Again </button>
+    </div>
+   </div><!-- Game Over Message -->
+   <div id="gameOverMessage" class="hidden text-center">
+    <div class="bg-red-500/20 backdrop-blur-sm rounded-2xl p-8 text-white border-2 border-red-400">
+     <div class="text-6xl mb-4">
+      ⏰
+     </div>
+     <h2 class="text-3xl font-bold mb-4">Time's Up!</h2>
+     <p class="text-lg opacity-80 mb-6">Don't worry, try again!</p>
+     <div class="flex justify-center gap-4"><button id="retryLevelBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg transition-colors text-lg"> Try Again </button> <button id="selectLevelBtn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors text-lg"> Select Level </button>
+     </div>
+    </div>
+   </div><!-- Level Selection Modal -->
+   <div id="levelSelectModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto">
+     <div class="flex justify-between items-center mb-6">
+      <h2 class="text-2xl font-bold text-white">Select Level</h2><button id="closeLevelSelect" class="text-white hover:text-gray-300 text-2xl">×</button>
+     </div>
+     <div id="levelGrid" class="grid grid-cols-5 gap-3"><!-- Level buttons will be generated here -->
+     </div>
+    </div>
+   </div>
+  </main>
+  <script>
+        // Game state
+        let gameState = {
+            cards: [],
+            flippedCards: [],
+            matchedPairs: 0,
+            moves: 0,
+            isProcessing: false,
+            currentLevel: 1,
+            timeLeft: null,
+            timerInterval: null,
+            levelComplete: false
+        };
+
+        // All available symbols for different levels - Minecraft themed
+        const allSymbols = [
+            '🧟', '💀', '🕷️', '🐍', '🐷', '🐄', '🐑', '🐔',
+            '🐺', '🐱', '🐴', '🦙', '🐸', '🐢', '🐙', '🦑',
+            '🐠', '🐡', '🦈', '🐳', '🦇', '🕸️', '🔥', '❄️',
+            '⚡', '💎', '⛏️', '🪓', '🗡️', '🏹', '🛡️', '⚔️',
+            '🟫', '🟩', '🟦', '🟪', '🟨', '🟧', '🟥', '⬛',
+            '🌳', '🌲', '🌿', '🌾', '🍄', '🌸', '🌺', '🍀'
+        ];
+        
+        const colors = [
+            '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF',
+            '#FFA500', '#800080', '#008000', '#FF1493', '#32CD32', '#FF4500',
+            '#9932CC', '#FF6347', '#4169E1', '#DC143C', '#00CED1', '#FFD700',
+            '#8A2BE2', '#FF69B4', '#00FA9A', '#FF8C00', '#9370DB', '#3CB371',
+            '#FF1493', '#00BFFF', '#FF6347', '#32CD32', '#FF4500', '#8A2BE2',
+            '#00FA9A', '#FF69B4', '#4169E1', '#FFD700', '#DC143C', '#00CED1',
+            '#9932CC', '#FF8C00', '#3CB371', '#00BFFF'
+        ];
+
+        // Level configurations - 40 unique and diverse levels with different grids and challenges
+        const levels = [
+            // Levels 1-10: Progressive introduction with different grid sizes
+            { pairs: 2, gridCols: 2, timeLimit: null, name: "Baby Steps" },           // 2x2 grid
+            { pairs: 3, gridCols: 3, timeLimit: null, name: "First Steps" },         // 3x3 grid (6 cards)
+            { pairs: 4, gridCols: 4, timeLimit: null, name: "Square Deal" },         // 4x4 grid (8 cards)
+            { pairs: 2, gridCols: 4, timeLimit: 90, name: "Wide View" },             // 4x2 grid with timer
+            { pairs: 6, gridCols: 3, timeLimit: null, name: "Triple Threat" },       // 3x4 grid
+            { pairs: 5, gridCols: 5, timeLimit: 120, name: "Pentagon Power" },        // 5x2 grid
+            { pairs: 8, gridCols: 4, timeLimit: null, name: "Classic Grid" },        // 4x4 full
+            { pairs: 7, gridCols: 7, timeLimit: 100, name: "Lucky Seven" },           // 7x2 grid
+            { pairs: 9, gridCols: 3, timeLimit: 140, name: "Triple Stack" },          // 3x6 grid
+            { pairs: 10, gridCols: 5, timeLimit: 160, name: "Double Nickel" },        // 5x4 grid
+            
+            // Levels 11-20: Medium complexity with varied layouts
+            { pairs: 6, gridCols: 6, timeLimit: 90, name: "Hexagon Hunt" },          // 6x2 grid
+            { pairs: 12, gridCols: 4, timeLimit: 180, name: "Dozen Dash" },           // 4x6 grid
+            { pairs: 8, gridCols: 8, timeLimit: 80, name: "Octo Challenge" },        // 8x2 grid
+            { pairs: 15, gridCols: 5, timeLimit: 200, name: "Fifteen Frenzy" },      // 5x6 grid
+            { pairs: 9, gridCols: 9, timeLimit: 70, name: "Niner Line" },            // 9x2 grid
+            { pairs: 18, gridCols: 6, timeLimit: 240, name: "Hex Matrix" },          // 6x6 grid
+            { pairs: 10, gridCols: 10, timeLimit: 60, name: "Perfect Ten" },         // 10x2 grid
+            { pairs: 14, gridCols: 7, timeLimit: 170, name: "Lucky Fourteen" },       // 7x4 grid
+            { pairs: 16, gridCols: 4, timeLimit: 220, name: "Sweet Sixteen" },       // 4x8 grid
+            { pairs: 11, gridCols: 11, timeLimit: 56, name: "Eleven Heaven" },       // 11x2 grid
+            
+            // Levels 21-30: Advanced challenges with larger grids
+            { pairs: 20, gridCols: 5, timeLimit: 280, name: "Score Challenge" },     // 5x8 grid
+            { pairs: 12, gridCols: 12, timeLimit: 50, name: "Dozen Line" },          // 12x2 grid
+            { pairs: 21, gridCols: 7, timeLimit: 260, name: "Blackjack Grid" },      // 7x6 grid
+            { pairs: 24, gridCols: 6, timeLimit: 300, name: "Two Dozen" },           // 6x8 grid
+            { pairs: 13, gridCols: 13, timeLimit: 44, name: "Baker's Dozen" },       // 13x2 grid
+            { pairs: 25, gridCols: 5, timeLimit: 320, name: "Quarter Century" },     // 5x10 grid
+            { pairs: 28, gridCols: 7, timeLimit: 280, name: "Magnificent Seven" },   // 7x8 grid
+            { pairs: 15, gridCols: 15, timeLimit: 40, name: "Fifteen Line" },        // 15x2 grid
+            { pairs: 30, gridCols: 6, timeLimit: 340, name: "Dirty Thirty" },        // 6x10 grid
+            { pairs: 32, gridCols: 8, timeLimit: 300, name: "Chess Board" },         // 8x8 grid
+            
+            // Levels 31-40: Expert and master levels with extreme challenges
+            { pairs: 18, gridCols: 18, timeLimit: 36, name: "Eighteen Express" },    // 18x2 grid - speed challenge
+            { pairs: 35, gridCols: 7, timeLimit: 360, name: "Lucky Thirty-Five" },   // 7x10 grid
+            { pairs: 36, gridCols: 6, timeLimit: 400, name: "Six by Twelve" },       // 6x12 grid
+            { pairs: 20, gridCols: 20, timeLimit: 30, name: "Twenty Lightning" },    // 20x2 grid - extreme speed
+            { pairs: 40, gridCols: 8, timeLimit: 440, name: "Forty Fortress" },      // 8x10 grid
+            { pairs: 42, gridCols: 7, timeLimit: 480, name: "Answer to Everything" }, // 7x12 grid
+            { pairs: 25, gridCols: 25, timeLimit: 24, name: "Quarter Flash" },       // 25x2 grid - insane speed
+            { pairs: 45, gridCols: 9, timeLimit: 500, name: "Forty-Five Force" },    // 9x10 grid
+            { pairs: 48, gridCols: 8, timeLimit: 560, name: "Dozen Squared" },       // 8x12 grid
+            { pairs: 50, gridCols: 10, timeLimit: 600, name: "Half Century Master" } // 10x10 grid - ultimate challenge
+        ];
+
+        // Default configuration
+        const defaultConfig = {
+            game_title: "Memory Match Game",
+            win_message: "Congratulations! You won!",
+            new_game_text: "New Game"
+        };
+
+        // Initialize game for current level
+        function initGame() {
+            const level = levels[gameState.currentLevel - 1];
+            const symbols = allSymbols.slice(0, level.pairs);
+            
+            // Create pairs of cards
+            gameState.cards = [];
+            symbols.forEach((symbol, index) => {
+                // Add two cards for each symbol
+                gameState.cards.push({ symbol, color: colors[index], id: index * 2 });
+                gameState.cards.push({ symbol, color: colors[index], id: index * 2 + 1 });
+            });
+
+            // Shuffle cards
+            for (let i = gameState.cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameState.cards[i], gameState.cards[j]] = [gameState.cards[j], gameState.cards[i]];
+            }
+
+            // Reset game state
+            gameState.flippedCards = [];
+            gameState.matchedPairs = 0;
+            gameState.moves = 0;
+            gameState.isProcessing = false;
+            gameState.levelComplete = false;
+
+            // Setup timer
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            
+            if (level.timeLimit) {
+                gameState.timeLeft = level.timeLimit;
+                startTimer();
+            } else {
+                gameState.timeLeft = null;
+            }
+
+            renderBoard();
+            updateUI();
+            hideAllMessages();
+        }
+
+        function startTimer() {
+            const timerDisplay = document.getElementById('timerDisplay');
+            timerDisplay.classList.remove('hidden');
+            
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateTimerDisplay();
+                
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    gameOver();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const timeLeftElement = document.getElementById('timeLeft');
+            timeLeftElement.textContent = gameState.timeLeft;
+            
+            // Add warning color when time is low
+            if (gameState.timeLeft <= 10) {
+                timeLeftElement.parentElement.classList.add('bg-red-500/30');
+            } else {
+                timeLeftElement.parentElement.classList.remove('bg-red-500/30');
+            }
+        }
+
+        function gameOver() {
+            gameState.isProcessing = true;
+            document.getElementById('gameOverMessage').classList.remove('hidden');
+            document.getElementById('gameBoard').style.opacity = '0.3';
+        }
+
+        function hideAllMessages() {
+            document.getElementById('levelCompleteMessage').classList.add('hidden');
+            document.getElementById('gameCompleteMessage').classList.add('hidden');
+            document.getElementById('gameOverMessage').classList.add('hidden');
+            document.getElementById('gameBoard').style.opacity = '1';
+        }
+
+        function renderBoard() {
+            const gameBoard = document.getElementById('gameBoard');
+            const level = levels[gameState.currentLevel - 1];
+            
+            // Update grid layout based on level
+            gameBoard.className = `grid gap-4 mb-8`;
+            gameBoard.style.gridTemplateColumns = `repeat(${level.gridCols}, 1fr)`;
+            gameBoard.innerHTML = '';
+
+            gameState.cards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'flip-card aspect-square';
+                cardElement.innerHTML = `
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <span>?</span>
+                        </div>
+                        <div class="flip-card-back" style="background: ${card.color};">
+                            <span>${card.symbol}</span>
+                        </div>
+                    </div>
+                `;
+                
+                cardElement.addEventListener('click', () => flipCard(index));
+                gameBoard.appendChild(cardElement);
+            });
+        }
+
+        function flipCard(index) {
+            if (gameState.isProcessing || 
+                gameState.flippedCards.includes(index) || 
+                gameState.flippedCards.length >= 2) {
+                return;
+            }
+
+            const cardElement = document.querySelectorAll('.flip-card')[index];
+            cardElement.classList.add('flipped');
+            gameState.flippedCards.push(index);
+
+            if (gameState.flippedCards.length === 2) {
+                gameState.moves++;
+                updateUI();
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            gameState.isProcessing = true;
+            const [firstIndex, secondIndex] = gameState.flippedCards;
+            const firstCard = gameState.cards[firstIndex];
+            const secondCard = gameState.cards[secondIndex];
+
+            setTimeout(() => {
+                if (firstCard.symbol === secondCard.symbol) {
+                    // Match found
+                    const cardElements = document.querySelectorAll('.flip-card');
+                    cardElements[firstIndex].classList.add('matched', 'celebration');
+                    cardElements[secondIndex].classList.add('matched', 'celebration');
+                    
+                    // Show party hat celebration
+                    showPartyHat();
+                    
+                    gameState.matchedPairs++;
+                    
+                    // Check if level is complete
+                    const level = levels[gameState.currentLevel - 1];
+                    if (gameState.matchedPairs === level.pairs) {
+                        if (gameState.timerInterval) {
+                            clearInterval(gameState.timerInterval);
+                        }
+                        setTimeout(() => showLevelComplete(), 1000);
+                    }
+                } else {
+                    // No match - flip cards back
+                    const cardElements = document.querySelectorAll('.flip-card');
+                    cardElements[firstIndex].classList.add('shake');
+                    cardElements[secondIndex].classList.add('shake');
+                    
+                    // Show explosion for wrong match
+                    showExplosion();
+                    
+                    setTimeout(() => {
+                        cardElements[firstIndex].classList.remove('flipped', 'shake');
+                        cardElements[secondIndex].classList.remove('flipped', 'shake');
+                    }, 500);
+                }
+
+                gameState.flippedCards = [];
+                gameState.isProcessing = false;
+                updateUI();
+            }, 1000);
+        }
+
+        function updateUI() {
+            const level = levels[gameState.currentLevel - 1];
+            
+            document.getElementById('currentLevel').textContent = gameState.currentLevel;
+            document.getElementById('levelName').textContent = level.name;
+            document.getElementById('moveCount').textContent = gameState.moves;
+            document.getElementById('pairCount').textContent = `${gameState.matchedPairs}/${level.pairs}`;
+            
+            // Show/hide timer
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (level.timeLimit && gameState.timeLeft !== null) {
+                timerDisplay.classList.remove('hidden');
+                updateTimerDisplay();
+            } else {
+                timerDisplay.classList.add('hidden');
+            }
+        }
+
+        function showLevelComplete() {
+            gameState.levelComplete = true;
+            const level = levels[gameState.currentLevel - 1];
+            
+            document.getElementById('completedLevel').textContent = gameState.currentLevel;
+            document.getElementById('finalMoves').textContent = gameState.moves;
+            
+            // Show time bonus if applicable
+            if (level.timeLimit && gameState.timeLeft > 0) {
+                document.getElementById('timeBonus').classList.remove('hidden');
+                document.getElementById('bonusTime').textContent = gameState.timeLeft;
+            } else {
+                document.getElementById('timeBonus').classList.add('hidden');
+            }
+            
+            // Check if this is the last level
+            if (gameState.currentLevel >= levels.length) {
+                document.getElementById('gameCompleteMessage').classList.remove('hidden');
+            } else {
+                document.getElementById('levelCompleteMessage').classList.remove('hidden');
+            }
+            
+            document.getElementById('gameBoard').style.opacity = '0.3';
+        }
+
+        function nextLevel() {
+            if (gameState.currentLevel < levels.length) {
+                gameState.currentLevel++;
+                initGame();
+            }
+        }
+
+        function selectLevel(levelNumber) {
+            gameState.currentLevel = levelNumber;
+            initGame();
+            closeLevelSelect();
+        }
+
+        function showLevelSelect() {
+            const modal = document.getElementById('levelSelectModal');
+            const levelGrid = document.getElementById('levelGrid');
+            
+            levelGrid.innerHTML = '';
+            
+            levels.forEach((level, index) => {
+                const levelNum = index + 1;
+                const button = document.createElement('button');
+                button.className = `p-4 rounded-lg text-white font-bold transition-colors ${
+                    levelNum === gameState.currentLevel 
+                        ? 'bg-green-500 hover:bg-green-600' 
+                        : 'bg-white/20 hover:bg-white/30'
+                }`;
+                button.innerHTML = `
+                    <div class="text-lg">${levelNum}</div>
+                    <div class="text-xs opacity-80">${level.name}</div>
+                    <div class="text-xs opacity-60">${level.pairs} pairs</div>
+                    ${level.timeLimit ? `<div class="text-xs opacity-60">${level.timeLimit}s</div>` : ''}
+                `;
+                button.addEventListener('click', () => selectLevel(levelNum));
+                levelGrid.appendChild(button);
+            });
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeLevelSelect() {
+            document.getElementById('levelSelectModal').classList.add('hidden');
+        }
+
+        function showPartyHat() {
+            const partyHat = document.getElementById('partyHat');
+            partyHat.classList.remove('hidden');
+            
+            // Reset animation by removing and re-adding the class
+            partyHat.style.animation = 'none';
+            partyHat.offsetHeight; // Trigger reflow
+            partyHat.style.animation = 'partyHatCelebration 2s ease-in-out';
+            
+            // Hide after animation completes
+            setTimeout(() => {
+                partyHat.classList.add('hidden');
+            }, 2000);
+        }
+
+        function showExplosion() {
+            const explosion = document.getElementById('explosion');
+            explosion.classList.remove('hidden');
+            
+            // Reset animation by removing and re-adding the class
+            explosion.style.animation = 'none';
+            explosion.offsetHeight; // Trigger reflow
+            explosion.style.animation = 'explosionAnimation 1.5s ease-out';
+            
+            // Hide after animation completes
+            setTimeout(() => {
+                explosion.classList.add('hidden');
+            }, 1500);
+        }
+
+        // Event listeners
+        document.getElementById('newGameBtn').addEventListener('click', () => {
+            hideAllMessages();
+            initGame();
+        });
+
+        document.getElementById('levelSelectBtn').addEventListener('click', showLevelSelect);
+        document.getElementById('closeLevelSelect').addEventListener('click', closeLevelSelect);
+
+        // Level complete buttons
+        document.getElementById('nextLevelBtn').addEventListener('click', () => {
+            hideAllMessages();
+            nextLevel();
+        });
+
+        document.getElementById('restartLevelBtn').addEventListener('click', () => {
+            hideAllMessages();
+            initGame();
+        });
+
+        // Game complete button
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+            gameState.currentLevel = 1;
+            hideAllMessages();
+            initGame();
+        });
+
+        // Game over buttons
+        document.getElementById('retryLevelBtn').addEventListener('click', () => {
+            hideAllMessages();
+            initGame();
+        });
+
+        document.getElementById('selectLevelBtn').addEventListener('click', () => {
+            hideAllMessages();
+            showLevelSelect();
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('levelSelectModal').addEventListener('click', (e) => {
+            if (e.target.id === 'levelSelectModal') {
+                closeLevelSelect();
+            }
+        });
+
+        // Element SDK implementation
+        async function render(config) {
+            document.getElementById('gameTitle').textContent = config.game_title || defaultConfig.game_title;
+            document.getElementById('winText').textContent = config.win_message || defaultConfig.win_message;
+            document.getElementById('newGameBtn').textContent = config.new_game_text || defaultConfig.new_game_text;
+            document.getElementById('playAgainBtn').textContent = config.new_game_text || defaultConfig.new_game_text;
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [],
+                borderables: [],
+                fontEditable: undefined,
+                fontSizeable: undefined
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["game_title", config.game_title || defaultConfig.game_title],
+                ["win_message", config.win_message || defaultConfig.win_message],
+                ["new_game_text", config.new_game_text || defaultConfig.new_game_text]
+            ]);
+        }
+
+        // Initialize Element SDK and game
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                render,
+                mapToCapabilities,
+                mapToEditPanelValues
+            });
+        }
+
+        // Start the game
+        initGame();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9903985bf3de4ce4',t:'MTc2MDc0Mzk0NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
